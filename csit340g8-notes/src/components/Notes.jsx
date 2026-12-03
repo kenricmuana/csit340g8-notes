@@ -57,7 +57,7 @@ function Notes() {
   }
 
 
-  const handleSubmit = (event) => {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     const trimmedTitle = formData.title.trim()
@@ -66,16 +66,22 @@ function Notes() {
     if (!trimmedTitle || !trimmedBody) {
       return
     }
-
-    const newNote = {
-      id: Date.now(),
-      title: trimmedTitle,
-      body: trimmedBody,
+    try {
+      const res = await fetch(API_URL + '/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: trimmedTitle, body: trimmedBody }),
+      })
+      if (!res.ok) {
+        throw new Error('The server answered ' + res.status)
+      }
+      const newNote = await res.json()
+      setNotes((currentNotes) => [...currentNotes, newNote])
+      setFormData({ title: '', body: '' })
+      titleRef.current.focus()
+    } catch (err) {
+      setError(err.message)
     }
-
-    setNotes((currentNotes) => [...currentNotes, newNote])
-    setFormData({ title: '', body: '' })
-    titleRef.current.focus()
   }
 
   const handleDelete = useCallback((id) => {
@@ -137,7 +143,7 @@ function Notes() {
 
         {loading && <p className="text-lg text-[#949494]">Loading notes...</p>}
         {error && <p className="text-lg text-[#b83f45]">{error}</p>}
-        {!loading && !error && visibleNotes.length === 0 && (
+        {!loading && !error && (filteredNotes.length === 0 ? (
           <p className="text-[#949494]">No notes found</p>
         ) : (
           <ul className="grid grid-cols-3 items-start gap-5">
@@ -155,7 +161,7 @@ function Notes() {
               </li>
             ))}
           </ul>
-        )}
+        ))}
       </section>
     </div>
   )
