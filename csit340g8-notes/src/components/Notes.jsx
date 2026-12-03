@@ -84,8 +84,16 @@ function Notes() {
     }
   }
 
-  const handleDelete = useCallback((id) => {
-    setNotes((currentNotes) => currentNotes.filter((note) => note.id !== id))
+  const handleDelete = useCallback(async (id) => {
+    try {
+      const res = await fetch(API_URL + '/notes/' + id, { method: 'DELETE' })
+      if (!res.ok) {
+        throw new Error('The server answered ' + res.status)
+      }
+      setNotes((currentNotes) => currentNotes.filter((note) => note.id !== id))
+    } catch (err) {
+      setError(err.message)
+    }
   }, [])
 
   const filteredNotes = useMemo(() => {
@@ -143,8 +151,8 @@ function Notes() {
 
         {loading && <p className="text-lg text-[#949494]">Loading notes...</p>}
         {error && <p className="text-lg text-[#b83f45]">{error}</p>}
-        {!loading && !error && (filteredNotes.length === 0 ? (
-          <p className="text-[#949494]">No notes found</p>
+        {!loading && (filteredNotes.length === 0 ? (
+          !error && <p className="text-[#949494]">No notes found</p>
         ) : (
           <ul className="grid grid-cols-3 items-start gap-5">
             {filteredNotes.map((note) => (
